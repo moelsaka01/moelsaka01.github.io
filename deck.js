@@ -76,37 +76,96 @@ function measure() {
   track.style.height = `${starts.at(-1) + extra.at(-1) + innerHeight}px`;
 }
 
-// Seven transitions. Each border between two slides starts with a different one,
-// and moves on to another every time it is crossed. "morph": the picture travels on its own.
-const KINDS = [
-  { t: "slant", morph: true },
-  { t: "columns", land: ["0px", "70px", "0deg", 0.94] },
-  { t: "stack", land: ["0px", "0px", "0deg", 0.86] },
-  { t: "iris", morph: true },
-  { t: "pan", land: ["180px", "0px", "4deg", 1] },
-  { t: "diamond", land: ["0px", "-60px", "-3deg", 0.9] },
-  { t: "doors", land: ["0px", "0px", "0deg", 1.12] },
+// Every change of slide is a morph: something on the old slide turns into something on the next one.
+// What it is, and so where it starts, differs from slide to slide and each time you come back.
+const all = (s, q) => [...s.querySelectorAll(q)];
+const pic = (s) => s.querySelector(".stage");
+const main1 = (s) => s.querySelector(".copy .button");
+const side = (s) => s.querySelector(".copy .button.ghost");
+const SMALL = { intro: ".ghost", dubai: ".time", uxlens: ".hint", velora: ".tag.right", biforge: ".hint", datasetvet: "figcaption", "honest-ml": "#score", contact: ".credit" };
+const small = (s) => s.querySelector(SMALL[s.id]);
+const tab = (s, other) => tabs[slides.indexOf(other)];
+const whole = () => main;
+// Three pieces that become the three merged cards, or come from them
+const three = (s) => {
+  const cards = all(s, ".prs > li"), bars = all(s, ".bar"), buttons = all(s, ".copy .button");
+  if (cards.length) return cards;
+  if (bars.length) return [...bars, ...buttons];
+  return s.id === "contact" ? buttons : [pic(s), ...buttons, s.querySelector("h1, h2")].slice(0, 3);
+};
+const each = (n) => (s) => three(s)[n];
+const card = (n) => (s) => all(s, ".prs > li")[n];
+// Each pair is [what it was, what it becomes]
+const MORPHS = [
+  [[pic, pic]],
+  [[main1, whole]],
+  [[pic, main1], [main1, pic], [side, side]],
+  [[whole, pic]],
+  [[tab, whole]],
+  [[small, pic], [pic, small]],
 ];
-const SPOTS = [[0.04, 0.96], [0.96, 0.06], [0.5, 1], [0, 0.4], [1, 0.75], [0.12, 0]];
+const CARDS = [[0, 1, 2], [2, 0, 1], [1, 2, 0]].map((o) => o.map((n, i) => [each(n), each(i)]));
+const FROM_CARDS = [[[card(1), whole]], CARDS[0], [[card(2), whole]], CARDS[1], [[card(0), whole]]];
+const TO_CARDS = [CARDS[0], [[main1, whole]], CARDS[1], [[tab, whole]], CARDS[2]];
+const ARCS = [[0, -90], [70, 60], [-80, -40], [0, 100], [90, -60]];
 const crossed = {};
-let lastKind = -1, spot = 0;
-function pick(from, to) {
-  const border = Math.abs(to - from) === 1 ? Math.min(from, to) : to + 2;
-  const id = `${border}${Math.abs(to - from) === 1}`;
-  crossed[id] = (crossed[id] ?? -1) + 1;
-  let k = (border + crossed[id] * 3) % KINDS.length;
-  if (k === lastKind) k = (k + 1) % KINDS.length;
-  lastKind = k;
-  const kind = KINDS[k];
-  const [sx, sy] = SPOTS[spot++ % SPOTS.length];
-  const x = sx * innerWidth, y = sy * innerHeight;
-  const dx = Math.max(x, innerWidth - x), dy = Math.max(y, innerHeight - y);
-  const [fx, fy, fr, fs] = kind.land ?? ["0px", "0px", "0deg", 1];
-  const props = { "--cx": `${x}px`, "--cy": `${y}px`, "--cr": `${Math.ceil(Math.hypot(dx, dy))}px`, "--cd": `${Math.ceil(dx + dy)}px`, "--fx": fx, "--fy": fy, "--fr": fr, "--fs": fs };
-  for (const p in props) root.style.setProperty(p, props[p]);
-  root.dataset.t = kind.t;
-  root.toggleAttribute("data-morph", !!kind.morph);
-  root.toggleAttribute("data-back", to < from);
+let lastMorph = null, turns = 0, named = [];
+
+function choose(from, to) {
+  const a = slides.indexOf(from), b = slides.indexOf(to);
+  const border = Math.abs(b - a) === 1 ? Math.min(a, b) : a + b;
+  const id = `${border}${Math.abs(b - a) === 1}`;
+  const n = crossed[id] = (crossed[id] ?? -1) + 1;
+  const list = from.id === "merged" ? FROM_CARDS : to.id === "merged" ? TO_CARDS : MORPHS;
+  let k = list === MORPHS ? (border + n * 5) % list.length : n % list.length;
+  if (list[k] === lastMorph) k = (k + 1) % list.length;
+  return lastMorph = list[k];
+}
+const seen = (el) => {
+  if (!el) return false;
+  if (el === main) return true;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.bottom > 40 && r.top < innerHeight - 40;
+};
+function label(el, name) { el.style.viewTransitionName = name; named.push(el); }
+function clearNames() { named.forEach((el) => { el.style.viewTransitionName = ""; }); named = []; }
+const size2 = (el) => { const r = el.getBoundingClientRect(); return r.width * r.height; };
+
+function morph(from, to) {
+  clearNames();
+  const pairs = choose(from, to);
+  // Names go on the old slide now, and move to the new one once it is there
+  const was = pairs.map(([get]) => get(from, to));
+  if (!seen(was[0])) was[0] = seen(pic(from)) ? pic(from) : main;
+  const taken = was.map((el, i) => seen(el) && was.indexOf(el) === i && (i === 0 || was[0] !== main) ? el : null);
+  const before = taken.map((el) => el && { r: el === main ? "0px" : getComputedStyle(el).borderRadius, area: size2(el) });
+  root.dataset.was = taken[0] === main ? "whole" : "part";
+  root.dataset.is = pairs[0][1] === whole ? "whole" : "part";
+  root.toggleAttribute("data-cards", pairs.length === 3 && [from.id, to.id].includes("merged"));
+  taken.forEach((el, i) => { if (el) label(el, `m${i}`); });
+  const mine = named;
+  const [ax, ay] = ARCS[turns++ % ARCS.length];
+  root.style.setProperty("--ax", `${ax}px`);
+  root.style.setProperty("--ay", `${ay}px`);
+  running?.skipTransition();
+  const vt = running = document.startViewTransition(() => {
+    if (running !== vt && named !== mine) return paint();
+    clearNames();
+    paint();
+    const is = pairs.map(([, get]) => get(to, from));
+    if (!seen(is[0])) is[0] = root.dataset.was === "part" ? main : pic(to);
+    root.dataset.is = is[0] === main ? "whole" : "part";
+    is.forEach((el, i) => {
+      if (!before[i] || !seen(el) || is.indexOf(el) !== i || (i && is[0] === main)) return;
+      label(el, `m${i}`);
+      root.style.setProperty(`--from${i}`, before[i].r);
+      root.style.setProperty(`--to${i}`, el === main ? "0px" : getComputedStyle(el).borderRadius);
+      // Growing: the new content shows early. Shrinking: it shows late.
+      root.style.setProperty(`--late${i}`, size2(el) < before[i].area * 0.7 ? ".5s" : ".08s");
+    });
+  });
+  vt.ready.catch(() => {});
+  vt.finished.finally(() => { if (running === vt) { clearNames(); running = null; } });
 }
 
 function onScroll() {
@@ -114,18 +173,12 @@ function onScroll() {
   if (i === now) return offset();
   const from = slides[now];
   root.style.setProperty("--dir", i > now ? 1 : -1);
-  root.toggleAttribute("data-cards", [from, slides[i]].some((s) => s?.classList.contains("wide")));
   now = i;
   const to = slides[now];
   history.replaceState(null, "", `#${to.id}`);
   $("say").textContent = `${to.dataset.name}, slide ${now + 1} of ${slides.length}`;
   if (!document.startViewTransition || still.matches || document.hidden) return paint();
-  root.style.setProperty("--r0", getComputedStyle(from).getPropertyValue("--r"));
-  root.style.setProperty("--r1", getComputedStyle(to).getPropertyValue("--r"));
-  running?.skipTransition();
-  pick(slides.indexOf(from), now);
-  running = document.startViewTransition(paint);
-  running.ready.catch(() => {});
+  morph(from, to);
 }
 
 function go(i) {

@@ -78,7 +78,7 @@ h2 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem); }
 .cut::after { content: ""; position: absolute; top: 50%; left: 50%; width: 2.5rem; height: 2.5rem; translate: -50% -50%; border-radius: 50%; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23061430' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 7l-5 5 5 5M16 7l5 5-5 5'/%3E%3C/svg%3E") center / 60% no-repeat; box-shadow: 0 4px 18px #0009; }
 .tag { position: absolute; z-index: 1; left: 1rem; top: 12%; padding: .3rem .8rem; border-radius: 99px; background: #05080fcc; color: #fff; font-size: .9375rem; font-weight: 600; pointer-events: none; }
 .tag.right { left: auto; right: 1rem; }
-.js .on .compare { animation: glow 1s .9s ease-out backwards, land .9s .15s cubic-bezier(.16, 1, .3, 1) backwards, sweep 1.5s .9s cubic-bezier(.6, 0, .2, 1) backwards; }
+.js .on .compare { animation: glow 1s .9s ease-out backwards, sweep 1.5s .9s cubic-bezier(.6, 0, .2, 1) backwards; }
 @keyframes sweep { from { --cut: 100%; } }
 
 /* Panels that lean towards the cursor, with a light that follows it. */
@@ -200,133 +200,61 @@ h2 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem); }
   .below .bars { padding-block: clamp(1.75rem, 5vh, 4rem); gap: 1.5rem; }
 }
 
-/* Seven ways to change slides; deck.js picks one and puts its name in data-t.
-   In some (data-morph) the picture and text travel on their own. In the rest the slide moves as one piece. */
-.js[data-morph] .on .stage { view-transition-name: stage; }
-/* Two names, so the old text fades where it was and the new text appears where it belongs. */
-.js[data-morph] .on:nth-child(odd) .copy { view-transition-name: copy-a; }
-.js[data-morph] .on:nth-child(even) .copy { view-transition-name: copy-b; }
+/* Every change of slide is a morph. deck.js names what the old slide gives (m0, m1, m2) and what it becomes.
+   data-was / data-is say whether that is the whole slide or a part of it. */
 .js .top { view-transition-name: top; }
 .js .deck { view-transition-name: deck; }
-::view-transition-group(*) { animation-duration: .95s; animation-timing-function: cubic-bezier(.76, 0, .18, 1); }
-::view-transition-image-pair(root) { isolation: auto; }
-::view-transition-old(root) { animation: dim .95s cubic-bezier(.76, 0, .18, 1) both; }
-::view-transition-new(root) { animation: .95s cubic-bezier(.6, 0, .2, 1) both; }
-@keyframes dim { to { filter: brightness(.5); } }
+.js[data-was="part"][data-is="part"] .on:nth-child(odd) .copy { view-transition-name: copy-a; }
+.js[data-was="part"][data-is="part"] .on:nth-child(even) .copy { view-transition-name: copy-b; }
+:root { --ease: cubic-bezier(.7, 0, .15, 1); }
+::view-transition-group(*) { animation-duration: .95s; animation-timing-function: var(--ease); }
 
-/* 1. A slanted edge crosses the screen */
-[data-t="slant"]::view-transition-new(root) { animation-name: slant; }
-[data-t="slant"][data-back]::view-transition-new(root) { animation-name: slant-back; }
-@keyframes slant { from { clip-path: polygon(0 0, 0 0, -45% 100%, 0 100%); } to { clip-path: polygon(0 0, 145% 0, 100% 100%, 0 100%); } }
-@keyframes slant-back { from { clip-path: polygon(100% 0, 100% 0, 100% 100%, 145% 100%); } to { clip-path: polygon(0 0, 100% 0, 100% 100%, -45% 100%); } }
-/* 2. Five columns, one after another, from the floor and the ceiling in turn */
-[data-t="columns"]::view-transition-new(root) {
-  animation-name: columns; animation-duration: 1.1s; animation-timing-function: linear;
-  -webkit-mask: linear-gradient(#000 0 0) 0 100%, linear-gradient(#000 0 0) 25% 0, linear-gradient(#000 0 0) 50% 100%, linear-gradient(#000 0 0) 75% 0, linear-gradient(#000 0 0) 100% 100%; -webkit-mask-repeat: no-repeat;
-  mask: linear-gradient(#000 0 0) 0 100%, linear-gradient(#000 0 0) 25% 0, linear-gradient(#000 0 0) 50% 100%, linear-gradient(#000 0 0) 75% 0, linear-gradient(#000 0 0) 100% 100%; mask-repeat: no-repeat;
-}
-[data-t="columns"][data-back]::view-transition-new(root) { animation-name: columns-back; }
-@keyframes columns {
-  0% { -webkit-mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; }
-  6.25% { -webkit-mask-size: 20.2% 36.1%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; mask-size: 20.2% 36.1%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; }
-  12.5% { -webkit-mask-size: 20.2% 62.3%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; mask-size: 20.2% 62.3%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; }
-  18.75% { -webkit-mask-size: 20.2% 80.2%, 20.2% 29.8%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; mask-size: 20.2% 80.2%, 20.2% 29.8%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; }
-  25% { -webkit-mask-size: 20.2% 91.2%, 20.2% 57.8%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; mask-size: 20.2% 91.2%, 20.2% 57.8%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; }
-  31.25% { -webkit-mask-size: 20.2% 97.1%, 20.2% 77.2%, 20.2% 23.0%, 20.2% 0.0%, 20.2% 0.0%; mask-size: 20.2% 97.1%, 20.2% 77.2%, 20.2% 23.0%, 20.2% 0.0%, 20.2% 0.0%; }
-  37.5% { -webkit-mask-size: 20.2% 99.5%, 20.2% 89.5%, 20.2% 52.9%, 20.2% 0.0%, 20.2% 0.0%; mask-size: 20.2% 99.5%, 20.2% 89.5%, 20.2% 52.9%, 20.2% 0.0%, 20.2% 0.0%; }
-  43.75% { -webkit-mask-size: 20.2% 100.0%, 20.2% 96.3%, 20.2% 73.9%, 20.2% 15.8%, 20.2% 0.0%; mask-size: 20.2% 100.0%, 20.2% 96.3%, 20.2% 73.9%, 20.2% 15.8%, 20.2% 0.0%; }
-  50% { -webkit-mask-size: 20.2% 100.0%, 20.2% 99.3%, 20.2% 87.5%, 20.2% 47.7%, 20.2% 0.0%; mask-size: 20.2% 100.0%, 20.2% 99.3%, 20.2% 87.5%, 20.2% 47.7%, 20.2% 0.0%; }
-  56.25% { -webkit-mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 95.3%, 20.2% 70.4%, 20.2% 8.1%; mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 95.3%, 20.2% 70.4%, 20.2% 8.1%; }
-  62.5% { -webkit-mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 98.9%, 20.2% 85.3%, 20.2% 42.1%; mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 98.9%, 20.2% 85.3%, 20.2% 42.1%; }
-  68.75% { -webkit-mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 99.9%, 20.2% 94.1%, 20.2% 66.5%; mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 99.9%, 20.2% 94.1%, 20.2% 66.5%; }
-  75% { -webkit-mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 98.4%, 20.2% 82.9%; mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 98.4%, 20.2% 82.9%; }
-  81.25% { -webkit-mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 99.9%, 20.2% 92.8%; mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 99.9%, 20.2% 92.8%; }
-  87.5% { -webkit-mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 97.9%; mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 97.9%; }
-  93.75% { -webkit-mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 99.7%; mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 99.7%; }
-  100% { -webkit-mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; }
-}
-@keyframes columns-back {
-  0% { -webkit-mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%; }
-  6.25% { -webkit-mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 36.1%; mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 36.1%; }
-  12.5% { -webkit-mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 62.3%; mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 62.3%; }
-  18.75% { -webkit-mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 29.8%, 20.2% 80.2%; mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 29.8%, 20.2% 80.2%; }
-  25% { -webkit-mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 57.8%, 20.2% 91.2%; mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 0.0%, 20.2% 57.8%, 20.2% 91.2%; }
-  31.25% { -webkit-mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 23.0%, 20.2% 77.2%, 20.2% 97.1%; mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 23.0%, 20.2% 77.2%, 20.2% 97.1%; }
-  37.5% { -webkit-mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 52.9%, 20.2% 89.5%, 20.2% 99.5%; mask-size: 20.2% 0.0%, 20.2% 0.0%, 20.2% 52.9%, 20.2% 89.5%, 20.2% 99.5%; }
-  43.75% { -webkit-mask-size: 20.2% 0.0%, 20.2% 15.8%, 20.2% 73.9%, 20.2% 96.3%, 20.2% 100.0%; mask-size: 20.2% 0.0%, 20.2% 15.8%, 20.2% 73.9%, 20.2% 96.3%, 20.2% 100.0%; }
-  50% { -webkit-mask-size: 20.2% 0.0%, 20.2% 47.7%, 20.2% 87.5%, 20.2% 99.3%, 20.2% 100.0%; mask-size: 20.2% 0.0%, 20.2% 47.7%, 20.2% 87.5%, 20.2% 99.3%, 20.2% 100.0%; }
-  56.25% { -webkit-mask-size: 20.2% 8.1%, 20.2% 70.4%, 20.2% 95.3%, 20.2% 100.0%, 20.2% 100.0%; mask-size: 20.2% 8.1%, 20.2% 70.4%, 20.2% 95.3%, 20.2% 100.0%, 20.2% 100.0%; }
-  62.5% { -webkit-mask-size: 20.2% 42.1%, 20.2% 85.3%, 20.2% 98.9%, 20.2% 100.0%, 20.2% 100.0%; mask-size: 20.2% 42.1%, 20.2% 85.3%, 20.2% 98.9%, 20.2% 100.0%, 20.2% 100.0%; }
-  68.75% { -webkit-mask-size: 20.2% 66.5%, 20.2% 94.1%, 20.2% 99.9%, 20.2% 100.0%, 20.2% 100.0%; mask-size: 20.2% 66.5%, 20.2% 94.1%, 20.2% 99.9%, 20.2% 100.0%, 20.2% 100.0%; }
-  75% { -webkit-mask-size: 20.2% 82.9%, 20.2% 98.4%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; mask-size: 20.2% 82.9%, 20.2% 98.4%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; }
-  81.25% { -webkit-mask-size: 20.2% 92.8%, 20.2% 99.9%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; mask-size: 20.2% 92.8%, 20.2% 99.9%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; }
-  87.5% { -webkit-mask-size: 20.2% 97.9%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; mask-size: 20.2% 97.9%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; }
-  93.75% { -webkit-mask-size: 20.2% 99.7%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; mask-size: 20.2% 99.7%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; }
-  100% { -webkit-mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; mask-size: 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%, 20.2% 100.0%; }
-}
-/* 3. The next slide comes up like a card, and the old one steps back */
-[data-t="stack"]::view-transition-old(root) { animation-name: step-back; }
-[data-t="stack"]::view-transition-new(root) { animation-name: stack; animation-timing-function: cubic-bezier(.3, 0, .1, 1); }
-@keyframes step-back { to { transform: scale(.88); filter: brightness(.35); border-radius: 40px; } }
-@keyframes stack { from { transform: translateY(calc(var(--dir, 1) * 100%)) rotate(calc(var(--dir, 1) * 5deg)); clip-path: inset(0 round 60px); } to { transform: none; clip-path: inset(0 round 0px); } }
-/* 4. A circle, from a corner or an edge */
-[data-t="iris"]::view-transition-new(root) { animation-name: iris; }
-@keyframes iris { from { clip-path: circle(0 at var(--cx) var(--cy)); } to { clip-path: circle(var(--cr) at var(--cx) var(--cy)); } }
-/* 5. The camera pans to the slide next door */
-[data-t="pan"]::view-transition-old(root) { animation-name: pan-off; }
-[data-t="pan"]::view-transition-new(root) { animation-name: pan; animation-timing-function: cubic-bezier(.76, 0, .18, 1); }
-@keyframes pan-off { to { transform: translateX(calc(var(--dir, 1) * -40%)); filter: brightness(.4); } }
-@keyframes pan { from { transform: translateX(calc(var(--dir, 1) * 100%)); } to { transform: none; } }
-/* 6. A diamond opens */
-[data-t="diamond"]::view-transition-new(root) { animation-name: diamond; }
-@keyframes diamond {
-  from { clip-path: polygon(var(--cx) var(--cy), var(--cx) var(--cy), var(--cx) var(--cy), var(--cx) var(--cy)); }
-  to { clip-path: polygon(var(--cx) calc(var(--cy) - var(--cd)), calc(var(--cx) + var(--cd)) var(--cy), var(--cx) calc(var(--cy) + var(--cd)), calc(var(--cx) - var(--cd)) var(--cy)); }
-}
-/* 7. Doors open from the middle: sideways going down, up and down going back */
-[data-t="doors"]::view-transition-new(root) { animation-name: doors; }
-[data-t="doors"][data-back]::view-transition-new(root) { animation-name: doors-back; }
-@keyframes doors { from { clip-path: inset(0 50%); } to { clip-path: inset(0); } }
-@keyframes doors-back { from { clip-path: inset(50% 0); } to { clip-path: inset(0); } }
+/* The background: one colour melts into the next, or stays behind the slide that grows or shrinks over it. */
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: melt .7s ease-in-out both; }
+[data-is="whole"]::view-transition-new(root) { display: none; }
+[data-is="whole"]::view-transition-old(root) { animation: sink .95s var(--ease) both; }
+[data-was="whole"]::view-transition-old(root) { display: none; }
+[data-was="whole"]::view-transition-new(root) { animation: none; }
+@keyframes melt { from { opacity: 0; } }
+@keyframes gone { to { opacity: 0; } }
+@keyframes sink { to { filter: brightness(.45); transform: scale(.94); } }
 
-/* When the slide moves as one piece, its picture still lands on its own, from a different side each time. */
-.js .slide:not(.full):not(.wide).on .stage:not(.compare) { animation: glow 1s .9s ease-out backwards, land .9s .15s cubic-bezier(.16, 1, .3, 1) backwards; }
-@keyframes land { from { transform: translate(var(--fx, 0px), var(--fy, 0px)) rotate(var(--fr, 0deg)) scale(var(--fs, 1)); } }
+/* What morphs: its frame travels in a curve and changes shape while the new content takes over inside it. */
+::view-transition-image-pair(m0), ::view-transition-image-pair(m1), ::view-transition-image-pair(m2) { overflow: clip; animation: shape .95s var(--ease) both, arc .95s ease-in-out both; }
+::view-transition-image-pair(m0) { --a: var(--from0); --b: var(--to0); }
+::view-transition-image-pair(m1) { --a: var(--from1); --b: var(--to1); --turned: -1; }
+::view-transition-image-pair(m2) { --a: var(--from2); --b: var(--to2); }
+[data-is="whole"]::view-transition-image-pair(m0), [data-was="whole"]::view-transition-image-pair(m0) { animation: shape .95s var(--ease) both; box-shadow: 0 0 90px #0009; }
+@keyframes shape { from { border-radius: var(--a, 0px); } 45% { border-radius: 72px; } to { border-radius: var(--b, 0px); } }
+@keyframes arc { 50% { translate: calc(var(--ax, 0px) * var(--turned, 1)) calc(var(--ay, 0px) * var(--turned, 1)); } }
+::view-transition-old(m0), ::view-transition-new(m0), ::view-transition-old(m1), ::view-transition-new(m1), ::view-transition-old(m2), ::view-transition-new(m2) { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; }
+/* Cards keep their first lines in view while they change shape. */
+[data-cards]::view-transition-old(*), [data-cards]::view-transition-new(*) { object-position: 0 0; }
+::view-transition-new(m0) { animation: melt .34s var(--late0, .08s) ease-out both; }
+::view-transition-new(m1) { animation: melt .34s var(--late1, .08s) ease-out both; }
+::view-transition-new(m2) { animation: melt .34s var(--late2, .08s) ease-out both; }
+::view-transition-old(m0) { animation: gone .1s calc(var(--late0, .08s) + .34s) both; }
+::view-transition-old(m1) { animation: gone .1s calc(var(--late1, .08s) + .34s) both; }
+::view-transition-old(m2) { animation: gone .1s calc(var(--late2, .08s) + .34s) both; }
 
-/* The picture's frame moves and reshapes; inside it the new picture wipes over the old one. */
-::view-transition-image-pair(stage) { overflow: clip; animation: corners .95s cubic-bezier(.76, 0, .18, 1) both; }
-@keyframes corners { from { border-radius: var(--r0); } to { border-radius: var(--r1); } }
-::view-transition-old(stage), ::view-transition-new(stage) { width: 100%; height: 100%; object-fit: cover; }
-::view-transition-old(stage) { animation: push .95s cubic-bezier(.76, 0, .18, 1) both; }
-::view-transition-new(stage) { animation: wipe .95s cubic-bezier(.76, 0, .18, 1) both; }
-@keyframes push { to { transform: translateY(calc(var(--dir, 1) * -22%)) scale(1.08); } }
-@keyframes wipe {
-  from { clip-path: inset(calc(max(var(--dir, 1), 0) * 100%) 0 calc(max(-1 * var(--dir, 1), 0) * 100%) 0); transform: translateY(calc(var(--dir, 1) * 12%)) scale(1.12); }
-  to { clip-path: inset(0); transform: none; }
-}
-[data-t="slant"]::view-transition-new(stage) { animation-name: wipe-x; }
-@keyframes wipe-x { from { clip-path: inset(0 calc(max(var(--dir, 1), 0) * 100%) 0 calc(max(-1 * var(--dir, 1), 0) * 100%)); transform: scale(1.12); } to { clip-path: inset(0); transform: none; } }
+/* Two names, so the old text fades where it was and the new text appears where it belongs. */
 ::view-transition-old(copy-a), ::view-transition-new(copy-a), ::view-transition-old(copy-b), ::view-transition-new(copy-b) { width: auto; height: auto; }
 ::view-transition-old(copy-a), ::view-transition-old(copy-b) { animation: out .32s cubic-bezier(.6, 0, .9, .4) both; }
 ::view-transition-new(copy-a), ::view-transition-new(copy-b) { animation: none; }
 @keyframes out { to { opacity: 0; transform: translateY(calc(var(--dir, 1) * -36px)); } }
-
 ::view-transition-old(top), ::view-transition-new(top), ::view-transition-old(deck), ::view-transition-new(deck) { animation-duration: .25s; animation-delay: .3s; }
-/* Cards have gaps between them, so the old picture leaves before they are dealt. */
-[data-cards]::view-transition-old(stage) { animation: out .32s cubic-bezier(.6, 0, .9, .4) both; }
-[data-cards][data-t]::view-transition-new(stage) { animation: none; }
+.js .slide:not(.full):not(.wide).on .stage:not(.compare) { animation: glow 1s .9s ease-out backwards; }
 
-/* The words arrive once the picture has passed, or sooner when nothing passes over them. */
-.js { --wait: .28s; }
-.js[data-morph] { --wait: .62s; }
+/* The words arrive once the morph has passed. */
+.js { --wait: .5s; }
 .w { display: inline-block; overflow: clip; overflow-clip-margin: 0; padding-block: .12em .2em; margin-block: -.12em -.2em; vertical-align: top; }
 .w i { display: inline-block; font-style: normal; }
 .js .on .w i { animation: rise .8s calc(var(--wait) + var(--n) * 50ms) cubic-bezier(.16, 1, .3, 1) backwards; }
 @keyframes rise { from { transform: translateY(125%) rotate(5deg); } }
 .js .on .copy > :not(h1, h2) { animation: settle .75s calc(var(--wait) + .06s + var(--n, 1) * 70ms) cubic-bezier(.16, 1, .3, 1) backwards; }
 @keyframes settle { from { opacity: 0; transform: translateY(26px); } }
-.js .on .prs > li { animation: deal .9s calc(var(--wait) - .07s + var(--n) * 110ms) cubic-bezier(.16, 1, .3, 1) backwards; }
-@keyframes deal { from { opacity: 0; transform: perspective(900px) translateY(90px) rotateX(-28deg); } }
 
 /* Then the lights come on, and one runs around the frame. */
 @property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
