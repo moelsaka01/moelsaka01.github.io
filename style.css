@@ -200,9 +200,9 @@ h2 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem); }
   .below .bars { padding-block: clamp(1.75rem, 5vh, 4rem); gap: 1.5rem; }
 }
 
-/* The pace of everything that plays when a slide changes: a phone is flicked through, so it takes half the time there. */
+/* The pace of everything that plays when a slide changes: a phone is flicked through, so it takes a quarter of the time there. */
 :root { --t: 1; }
-@media (max-width: 47.99rem), (hover: none) and (pointer: coarse) { :root { --t: .5; } }
+@media (max-width: 47.99rem), (hover: none) and (pointer: coarse) { :root { --t: .25; } }
 
 /* Every change of slide is a morph. deck.js names what the old slide gives (m0, m1, m2) and what it becomes.
    data-was / data-is say whether that is the whole slide or a part of it. */
@@ -275,6 +275,17 @@ h2 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem); }
 .js .on .stage { translate: 0 calc(var(--p, 0) * -44px); }
 .js .on .copy { translate: 0 calc(var(--p, 0) * -20px); }
 .js .full .stage { inset: -26px 0; }
+
+/* Phones: leave out what is slow to draw there: blurred glass, filters, and the light around the frame. */
+@media (max-width: 47.99rem), (hover: none) and (pointer: coarse) {
+  .button.ghost, .deck { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .deck { background: color-mix(in srgb, var(--bg) 94%, transparent); }
+  .full .button.ghost { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+  .js .slide.on .stage::before, .js .slide:not(.full):not(.wide).on .stage:not(.compare) { animation: none; }
+  [data-is="whole"]::view-transition-old(root) { animation-name: back; }
+  [data-is="whole"]::view-transition-image-pair(m0), [data-was="whole"]::view-transition-image-pair(m0) { box-shadow: none; }
+}
+@keyframes back { to { transform: scale(.94); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }

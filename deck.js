@@ -50,7 +50,6 @@ function paint() {
   tabs.forEach((b, i) => i === now ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
   theme();
   offset();
-  pace = Number(getComputedStyle(root).getPropertyValue("--t")) || 1;
   if (slides[now].id === "datasetvet") sortDots();
   if (slides[now].id === "honest-ml") countDown();
 }
@@ -69,7 +68,8 @@ function offset() {
 
 function measure() {
   slides.forEach((s) => s.classList.add("measure"));
-  step = innerHeight * 0.8;
+  pace = Number(getComputedStyle(root).getPropertyValue("--t")) || 1;
+  step = innerHeight * (pace < 1 ? 0.6 : 0.8);   // a shorter swipe on phones
   extra = slides.map((s) => Math.max(0, s.offsetHeight - main.clientHeight));
   slides.forEach((s) => s.classList.remove("measure"));
   let y = 0;
@@ -239,7 +239,7 @@ const canvas = $("dots");
 const pen = canvas.getContext("2d");
 const dots = mixed.map((m, i) => ({ from: cell(m), to: cell(i), wait: (m % COLS) * 14, x: 0, y: 0 }));
 let begun = -1e9;     // when the sorting starts
-let pace = 1;         // --t in the styles: phones play it in half the time
+let pace = 1;         // --t in the styles: phones play it faster
 let hand = null;      // the cursor, in dot units
 let drawing = false;
 
