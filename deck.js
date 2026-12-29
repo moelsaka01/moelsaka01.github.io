@@ -50,6 +50,7 @@ function paint() {
   tabs.forEach((b, i) => i === now ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
   theme();
   offset();
+  pace = Number(getComputedStyle(root).getPropertyValue("--t")) || 1;
   if (slides[now].id === "datasetvet") sortDots();
   if (slides[now].id === "honest-ml") countDown();
 }
@@ -238,6 +239,7 @@ const canvas = $("dots");
 const pen = canvas.getContext("2d");
 const dots = mixed.map((m, i) => ({ from: cell(m), to: cell(i), wait: (m % COLS) * 14, x: 0, y: 0 }));
 let begun = -1e9;     // when the sorting starts
+let pace = 1;         // --t in the styles: phones play it in half the time
 let hand = null;      // the cursor, in dot units
 let drawing = false;
 
@@ -250,7 +252,7 @@ function draw(t) {
   pen.setTransform(k, 0, 0, k, 0, 0);
   pen.clearRect(0, 0, 280, 180);
   dots.forEach((d, i) => {
-    const p = Math.min(Math.max((t - begun - d.wait) / 1100, 0), 1);
+    const p = Math.min(Math.max(((t - begun) / pace - d.wait) / 1100, 0), 1);
     const e = p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
     const x = d.from[0] + (d.to[0] - d.from[0]) * e, y = d.from[1] + (d.to[1] - d.from[1]) * e;
     let px = 0, py = 0;
@@ -271,7 +273,7 @@ function draw(t) {
 }
 function wake() { if (!drawing) { drawing = true; requestAnimationFrame(draw); } }
 function sortDots() {
-  begun = still.matches ? -1e9 : performance.now() + 1300;
+  begun = still.matches ? -1e9 : performance.now() + 1300 * pace;
   hand = null;
   draw(performance.now());
 }
@@ -280,9 +282,9 @@ function sortDots() {
 function countDown() {
   if (still.matches) return;
   const el = $("score");
-  const begin = performance.now() + 900;
+  const begin = performance.now() + 900 * pace;
   const tick = (t) => {
-    const p = Math.min(Math.max((t - begin) / 900, 0), 1);
+    const p = Math.min(Math.max((t - begin) / (900 * pace), 0), 1);
     el.textContent = (1 - 0.35 * (1 - (1 - p) ** 3)).toFixed(2);
     if (p < 1 && slides[now].id === "honest-ml") requestAnimationFrame(tick);
     else el.textContent = "0.65";
