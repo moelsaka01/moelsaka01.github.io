@@ -154,6 +154,7 @@ h2 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem); }
 .on .swap b { animation: reveal calc(.8s * var(--t)) calc(.7s * var(--t)) cubic-bezier(.2, .8, .2, 1) backwards; }
 .on li:nth-child(2) .swap b { animation-delay: calc(.9s * var(--t)); }
 .on li:nth-child(3) .swap b { animation-delay: calc(1.1s * var(--t)); }
+.on li:nth-child(4) .swap b { animation-delay: calc(1.3s * var(--t)); }
 @keyframes reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 -5% 0 0); } }
 
 .deck {
@@ -187,7 +188,7 @@ h2 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem); }
   .slide.flip .stage { order: 2; }
   .slide.flip { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
   .slide.full, .slide.wide { grid-template-columns: minmax(0, 1fr); }
-  .prs { grid-template-columns: repeat(3, 1fr); }
+  .prs { grid-template-columns: repeat(2, 1fr); }
   /* Picture above the text, or below it */
   .slide.above, .slide.below { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; }
   .slide.below .stage { order: 2; }
@@ -198,6 +199,15 @@ h2 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem); }
   .above .copy > .go, .below .copy > .go { grid-area: 2 / 1; padding: 0; }
   .above .copy > p:not(.go) { grid-row: 1 / span 2; }
   .below .bars { padding-block: clamp(1.75rem, 5vh, 4rem); gap: 1.5rem; }
+}
+@media (min-width: 75rem) {
+  .prs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .prs li { padding: 1.5rem 1.25rem; }
+  .prs .button { padding-inline: 1rem; }
+}
+@media (min-width: 75rem) and (max-width: 87.99rem) {
+  .prs .button { padding-inline: .75rem; font-size: .9rem; }
+  .prs .button .i { display: none; }
 }
 
 /* The pace of everything that plays when a slide changes: shorter on a phone. */
