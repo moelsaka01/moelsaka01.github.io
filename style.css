@@ -200,9 +200,9 @@ h2 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem); }
   .below .bars { padding-block: clamp(1.75rem, 5vh, 4rem); gap: 1.5rem; }
 }
 
-/* The pace of everything that plays when a slide changes: a phone is flicked through, so it takes a quarter of the time there. */
+/* The pace of everything that plays when a slide changes: shorter on a phone. */
 :root { --t: 1; }
-@media (max-width: 47.99rem), (hover: none) and (pointer: coarse) { :root { --t: .25; } }
+@media (max-width: 47.99rem), (hover: none) and (pointer: coarse) { :root { --t: .5; } }
 
 /* Every change of slide is a morph. deck.js names what the old slide gives (m0, m1, m2) and what it becomes.
    data-was / data-is say whether that is the whole slide or a part of it. */
@@ -282,10 +282,20 @@ h2 { font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem); }
   .deck { background: color-mix(in srgb, var(--bg) 94%, transparent); }
   .full .button.ghost { background: color-mix(in srgb, var(--bg) 78%, transparent); }
   .js .slide.on .stage::before, .js .slide:not(.full):not(.wide).on .stage:not(.compare) { animation: none; }
-  [data-is="whole"]::view-transition-old(root) { animation-name: back; }
-  [data-is="whole"]::view-transition-image-pair(m0), [data-was="whole"]::view-transition-image-pair(m0) { box-shadow: none; }
 }
-@keyframes back { to { transform: scale(.94); } }
+/* Phones scroll the slides like a normal page. A picture or a text fades in the first time it is reached. */
+@media screen {
+  .flow main { position: static; overflow: visible; }
+  .flow .top { position: absolute; }
+  .flow .slide { display: grid; min-height: 100vh; min-height: 100svh; padding-block: 4.5rem; }
+  .flow .slide.full { padding-top: clamp(6rem, 16vh, 10rem); }
+  .flow .slide:last-child { padding-bottom: 7rem; }
+  .flow .full .stage { inset: 0; }
+  .flow .on .w i, .flow .on .copy > :not(h1, h2) { animation: none; }
+  .flow .slide:not(.full) :is(.stage, .copy) { transition: opacity .35s ease-out, translate .35s cubic-bezier(.16, 1, .3, 1); }
+  .flow .slide:not(.full) :is(.stage, .copy):not(.in) { opacity: 0; translate: 0 20px; }
+  .flow .deck { transition: background-color .25s, border-color .25s; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition: none !important; }

@@ -4,6 +4,8 @@ const track = document.getElementById("track");
 const slides = [...document.querySelectorAll(".slide")];
 const $ = (id) => document.getElementById(id);
 const still = matchMedia("(prefers-reduced-motion: reduce)");
+const phone = matchMedia("(max-width: 47.99rem), (hover: none) and (pointer: coarse)");
+let flow = phone.matches;   // phones scroll the slides like a normal page, with no morphs
 const themeColor = document.querySelector('meta[name="theme-color"]');
 let now = -1;
 let running = null;
@@ -39,23 +41,43 @@ document.querySelectorAll("h1, h2").forEach((h) => {
 document.querySelectorAll(".copy, .prs").forEach((box) => [...box.children].forEach((el, i) => el.style.setProperty("--n", i)));
 
 function theme() {
-  const s = slides[now];
-  root.className = `js ${[...s.classList].find((c) => c.startsWith("t-"))}`;
-  root.classList.toggle("dusk", s.classList.contains("dusk"));
+  const s = slides[now], look = [...s.classList].find((c) => c.startsWith("t-")), dusk = s.classList.contains("dusk");
+  // On a phone only the bar at the bottom takes the slide's colours: changing them on the whole page makes the scrolling stutter
+  $("tabs").className = flow ? `deck ${look}${dusk ? " dusk" : ""}` : "deck";
+  root.className = flow ? "js flow t-intro" : `js ${look}${dusk ? " dusk" : ""}`;
   themeColor.content = getComputedStyle(s).getPropertyValue("--bg").trim();
 }
 
 function paint() {
-  slides.forEach((s, i) => s.classList.toggle("on", i === now));
+  if (!flow) slides.forEach((s, i) => s.classList.toggle("on", i === now));
   tabs.forEach((b, i) => i === now ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current"));
   theme();
   offset();
-  if (slides[now].id === "datasetvet") sortDots();
-  if (slides[now].id === "honest-ml") countDown();
+  if (!flow) play(slides[now]);
 }
+function play(s) {
+  if (s.id === "datasetvet") sortDots();
+  if (s.id === "honest-ml") countDown();
+}
+
+// Phones: each picture and text comes in once, the first time it is scrolled to
+const arrive = new IntersectionObserver((seen) => seen.forEach(({ isIntersecting, target }) => {
+  if (!flow || !isIntersecting) return;
+  arrive.unobserve(target);
+  target.classList.add("in");
+  const s = target.closest(".slide");
+  if (!target.classList.contains("stage")) return;
+  s.classList.add("on");
+  play(s);
+}), { rootMargin: "0px 0px -12% 0px" });
 
 // A slide that is taller than the screen scrolls to its end before the next one appears
 function offset() {
+  if (flow) {
+    const s = slides[now];
+    const at = (scrollY + innerHeight / 2 - s.offsetTop) / s.offsetHeight;
+    return tabs[now].style.setProperty("--fill", now === slides.length - 1 ? 1 : Math.min(Math.max(at, 0), 1).toFixed(3));
+  }
   main.scrollTop = Math.min(Math.max(scrollY - starts[now], 0), extra[now]);
   // How far through this slide's stretch of scrolling we are: -0.5 to 0.5
   const from = now ? starts[now] - step / 2 : 0;
@@ -67,9 +89,10 @@ function offset() {
 }
 
 function measure() {
-  slides.forEach((s) => s.classList.add("measure"));
   pace = Number(getComputedStyle(root).getPropertyValue("--t")) || 1;
-  step = innerHeight * (pace < 1 ? 0.6 : 0.8);   // a shorter swipe on phones
+  if (flow) return track.style.height = "0px";
+  slides.forEach((s) => s.classList.add("measure"));
+  step = innerHeight * 0.8;
   extra = slides.map((s) => Math.max(0, s.offsetHeight - main.clientHeight));
   slides.forEach((s) => s.classList.remove("measure"));
   let y = 0;
@@ -170,20 +193,22 @@ function morph(from, to) {
 }
 
 function onScroll() {
-  const i = Math.max(0, starts.findLastIndex((at) => at - step / 2 <= scrollY));
+  const i = Math.max(0, flow ? slides.findLastIndex((s) => s.offsetTop <= scrollY + innerHeight / 2) : starts.findLastIndex((at) => at - step / 2 <= scrollY));
   if (i === now) return offset();
   const from = slides[now];
   root.style.setProperty("--dir", i > now ? 1 : -1);
   now = i;
   const to = slides[now];
   history.replaceState(null, "", `#${to.id}`);
+  if (flow) return paint();
   $("say").textContent = `${to.dataset.name}, slide ${now + 1} of ${slides.length}`;
   if (!document.startViewTransition || still.matches || document.hidden) return paint();
   morph(from, to);
 }
 
-function go(i) {
-  scrollTo({ top: starts[Math.min(Math.max(i, 0), slides.length - 1)], behavior: "instant" });
+function go(i, how = still.matches || Math.abs(i - now) > 1 ? "instant" : "smooth") {
+  i = Math.min(Math.max(i, 0), slides.length - 1);
+  scrollTo(flow ? { top: slides[i].offsetTop, behavior: how } : { top: starts[i], behavior: "instant" });
 }
 
 // Links such as #dubai open that slide
@@ -208,11 +233,30 @@ let size = [innerWidth, innerHeight];
 addEventListener("resize", () => {
   if (innerWidth === size[0] && Math.abs(innerHeight - size[1]) < 130) return;
   size = [innerWidth, innerHeight];
+  if (flow) return wake();
   measure();
   go(now);
   offset();
   wake();
 });
+
+// A computer window made narrow, or wide again
+function lay() {
+  const at = now;
+  flow = phone.matches;
+  root.classList.toggle("flow", flow);
+  running?.skipTransition();
+  if (flow) {
+    main.scrollTop = 0;
+    slides.forEach((s) => { s.classList.remove("on"); s.style.removeProperty("--p"); });
+    document.querySelectorAll(".stage, .copy").forEach((el) => { el.classList.remove("in"); arrive.observe(el); });
+  } else arrive.disconnect();
+  measure();
+  go(at, "instant");
+  now = at;
+  paint();
+}
+phone.addEventListener("change", lay);
 
 // Dubai: the slider fades noon into night, and the slide follows
 const dubai = $("dubai");
@@ -268,7 +312,7 @@ function draw(t) {
     pen.arc(x + d.x, y + d.y, 3.4, 0, 7);
     if (i === NONE - 1 || i === TOTAL - 1) pen.fill();
   });
-  drawing = busy && slides[now].id === "datasetvet";
+  drawing = busy && (flow || slides[now].id === "datasetvet");
   if (drawing) requestAnimationFrame(draw);
 }
 function wake() { if (!drawing) { drawing = true; requestAnimationFrame(draw); } }
@@ -286,7 +330,7 @@ function countDown() {
   const tick = (t) => {
     const p = Math.min(Math.max((t - begin) / (900 * pace), 0), 1);
     el.textContent = (1 - 0.35 * (1 - (1 - p) ** 3)).toFixed(2);
-    if (p < 1 && slides[now].id === "honest-ml") requestAnimationFrame(tick);
+    if (p < 1 && (flow || slides[now].id === "honest-ml")) requestAnimationFrame(tick);
     else el.textContent = "0.65";
   };
   requestAnimationFrame(tick);
@@ -410,6 +454,4 @@ history.scrollRestoration = "manual";
 $("tabs").hidden = false;
 now = Math.max(0, indexOf(location.hash));
 theme();
-measure();
-go(now);
-paint();
+lay();
